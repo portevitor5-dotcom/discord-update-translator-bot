@@ -6,8 +6,8 @@
       "label": "State of Anarchy — Update",
       "mode": "follow",
       "only_webhooks": true,
-      "listen_channel_id": "1580685184586481765",
-      "target_channel_id": "1580644587297575013",
+      "listen_channel_id": "1580690031356678144",
+      "target_channel_id": "1580690031356678144",
       "enabled": true
     },
     {
@@ -15,8 +15,8 @@
       "label": "State of Anarchy — Teaser/Leak",
       "mode": "follow",
       "only_webhooks": true,
-      "listen_channel_id": "1580686193576775851",
-      "target_channel_id": "1580644345831358604",
+      "listen_channel_id": "1580690098494775336",
+      "target_channel_id": "1580690098494775336",
       "enabled": true
     }
   ]
