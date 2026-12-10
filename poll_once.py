@@ -241,15 +241,17 @@ def main():
         return 1
 
     config, entries = load_config()
+
+    # Valida o token primeiro (util para testar a credencial isoladamente)
+    me = http_json("GET", f"{API}/users/@me")
+    bot_id = str(me.get("id", ""))
+    log(f"logado como {me.get('username')} (id={bot_id})")
+
     if not entries:
         log("nenhuma entrada valida em config.json; nada a fazer.")
         return 0
     skip_backlog = bool(config.get("skip_backlog_on_start", True))
     state = load_state()
-
-    me = http_json("GET", f"{API}/users/@me")
-    bot_id = str(me.get("id", ""))
-    log(f"logado como {me.get('username')} (id={bot_id})")
 
     for entry in entries:
         listen_id = entry["listen_channel_id"]
