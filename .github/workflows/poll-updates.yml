@@ -30,7 +30,11 @@ jobs:
 
       - name: Salvar estado (ultimo ID lido)
         run: |
-          if git diff --quiet -- state.json; then
+          if [ ! -f state.json ]; then
+            echo "state.json nao encontrado; nada para salvar."
+            exit 0
+          fi
+          if ! git status --porcelain -- state.json | grep -q .; then
             echo "state.json sem mudancas."
             exit 0
           fi
