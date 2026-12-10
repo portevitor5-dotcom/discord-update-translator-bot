@@ -1,0 +1,41 @@
+name: Poll Discord updates translator
+
+# Roda a cada 10 minutos (agendamento pode atrasar alguns minutos no GitHub).
+# Sem servidor proprio: usa apenas os runners gratuitos do GitHub.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Poll, traduzir e encaminhar
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: python poll_once.py
+
+      - name: Salvar estado (ultimo ID lido)
+        run: |
+          if git diff --quiet -- state.json; then
+            echo "state.json sem mudancas."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git commit -m "chore: atualizar estado do poll [skip ci]"
+          git push
