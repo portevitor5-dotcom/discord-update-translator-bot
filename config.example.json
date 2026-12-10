@@ -1,0 +1,24 @@
+{
+  "_comment": "Copie para config.json e preencha os IDs. listen_channel_id = canal RAW (de anuncios) no SEU servidor onde os posts seguidos chegam. target_channel_id = canal final traduzido. Para pegar IDs: Discord > Configuracoes > Avancado > Modo Desenvolvedor (ON), depois botao direito no canal > Copiar ID.",
+  "skip_backlog_on_start": true,
+  "games": [
+    {
+      "name": "State of Anarchy - update-log",
+      "label": "State of Anarchy — Update",
+      "mode": "follow",
+      "only_webhooks": true,
+      "listen_channel_id": "COLOQUE_O_ID_DO_CANAL_RAW_DE_ANUNCIOS",
+      "target_channel_id": "1580644587297575013",
+      "enabled": true
+    },
+    {
+      "name": "State of Anarchy - teasers/leaks",
+      "label": "State of Anarchy — Teaser/Leak",
+      "mode": "follow",
+      "only_webhooks": true,
+      "listen_channel_id": "COLOQUE_O_ID_DO_CANAL_RAW_DE_ANUNCIOS",
+      "target_channel_id": "1580644345831358604",
+      "enabled": true
+    }
+  ]
+}
