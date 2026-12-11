@@ -130,24 +130,88 @@ def http_json(method, url, payload=None, headers_extra=None, timeout=30):
         raise RuntimeError(f"HTTP {exc.code} em {method} {url}: {detail}") from exc
 
 
-def translate_chunk(text):
-    headers = {}
+def _http_error_detail(exc):
+    try:
+        return exc.read().decode("utf-8", "replace")[:300]
+    except Exception:
+        return ""
+
+
+def translate_chunk_libre(text):
+    headers = {"Content-Type": "application/json"}
     if TRANSLATE_API_KEY:
         headers["X-Api-Key"] = TRANSLATE_API_KEY
     payload = {"q": text, "source": "en", "target": "pt", "format": "text"}
+    if TRANSLATE_API_KEY:
+        payload["api_key"] = TRANSLATE_API_KEY
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
-        f"{TRANSLATE_API_URL}/translate", data=data, method="POST"
+        f"{TRANSLATE_API_URL}/translate", data=data, method="POST", headers=headers
     )
-    req.add_header("Content-Type", "application/json")
-    for k, v in headers.items():
-        req.add_header(k, v)
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        result = json.loads(resp.read().decode("utf-8", "replace"))
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            result = json.loads(resp.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        # libretranslate.com sem chave retorna 400 "Visit portal.libretranslate.com..."
+        raise RuntimeError(f"HTTP {exc.code}: {_http_error_detail(exc)}") from exc
     translated = result.get("translatedText")
     if not translated:
         raise RuntimeError(f"resposta inesperada do tradutor: {str(result)[:200]}")
     return translated
+
+
+def _subchunk(text, limit=450):
+    """MyMemory aceita ~500 caracteres por chamada; quebra respeitando linhas."""
+    out, cur = [], ""
+    for word in text.split(" "):
+        piece = (cur + " " + word).strip() if cur else word
+        if len(piece) > limit and cur:
+            out.append(cur)
+            cur = word
+        else:
+            cur = piece
+    if cur:
+        out.append(cur)
+    return out or [text[:limit]]
+
+
+def translate_chunk_mymemory(text):
+    """Reserva gratuita sem chave (api.mymemory.translated.net).
+
+    Necessario porque o libretranslate.com passou a exigir chave paga;
+    sem isto o bot postava o texto ORIGINAL em ingles como fallback.
+    """
+    parts = []
+    for sub in _subchunk(text):
+        qs = urllib.parse.urlencode({"q": sub, "langpair": "en|pt-BR"})
+        url = f"https://api.mymemory.translated.net/get?{qs}"
+        try:
+            with urllib.request.urlopen(url, timeout=25) as resp:
+                result = json.loads(resp.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(
+                f"MyMemory HTTP {exc.code}: {_http_error_detail(exc)}"
+            ) from exc
+        data = result.get("responseData") or {}
+        translated = (data.get("translatedText") or "").strip()
+        if (
+            result.get("quotaFinished")
+            or str(result.get("responseStatus")) != "200"
+            or not translated
+            or "MYMEMORY WARNING" in translated.upper()
+            or "QUOTA" in translated.upper()
+        ):
+            raise RuntimeError(f"MyMemory recusou o trecho: {str(result)[:250]}")
+        parts.append(translated)
+    return " ".join(parts)
+
+
+def translate_chunk(text):
+    try:
+        return translate_chunk_libre(text)
+    except Exception as exc:
+        log(f"AVISO: LibreTranslate falhou ({exc}); tentando MyMemory (gratuito, sem chave)...")
+        return translate_chunk_mymemory(text)
 
 
 def translate_text(text):
