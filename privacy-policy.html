@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ANTES DE PUBLICAR: o contato abaixo usa um marcador [PREENCHA...]. Substitua pelo seu e-mail real. -->
+<title>Política de Privacidade — Discord Update Translator Bot</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #1a1a1a; }
+  a { color: #5865f2; }
+</style>
+</head>
+<body>
+<h1>Política de Privacidade</h1>
+<p><strong>Última atualização:</strong> 10 de dezembro de 2026</p>
+<p>Esta Política de Privacidade descreve como o <strong>Discord Update Translator Bot</strong> (“Bot”) trata informações ao encaminhar posts de canais de anúncios de jogos para canais de texto, traduzindo o conteúdo de inglês para português brasileiro e mantendo gírias de jogos.</p>
+
+<h2>1. O que processamos</h2>
+<ul>
+  <li><strong>Conteúdo das mensagens</strong> (texto, incorporações/embeds e anexos) postadas nos canais de origem configurados pelo administrador do servidor — em geral, posts de anúncios veiculados pelo recurso nativo “Seguir este canal” do Discord.</li>
+  <li><strong>IDs</strong> de canais e de mensagens, usados apenas para saber quais canais ler/publicar e para não repostar a mesma mensagem.</li>
+  <li><strong>Logs operacionais</strong> gerados na hospedagem do Bot (ex.: horário e ID da mensagem encaminhada) para diagnóstico.</li>
+</ul>
+<p>O Bot roda em um único servidor configurado pelo seu administrador, com a intenção <em>MESSAGE CONTENT INTENT</em> habilitada, apenas para ler os posts dos canais configurados. Ele não coleta senhas, não acessa mensagens diretas e não usa o conteúdo para publicidade, perfilamento ou venda de dados.</p>
+
+<h2>2. Para que usamos</h2>
+<ul>
+  <li>Traduzir os posts e republicá-los traduzidos no canal de texto de destino configurado.</li>
+  <li>Evitar duplicações (registro dos últimos IDs de mensagens vistos, em arquivo local <code>state.json</code> na hospedagem do Bot, limitado às 1.000 entradas mais recentes).</li>
+  <li>Responder ao comando <code>?ping</code> (restrito a administradores) para verificação de funcionamento.</li>
+</ul>
+
+<h2>3. Serviços de terceiros envolvidos</h2>
+<ul>
+  <li><strong>Discord</strong> — entrega das mensagens e publicação nos canais, conforme a política do Discord.</li>
+  <li><strong>Serviço de tradução</strong> — o texto a traduzir é enviado à API de tradução configurada pelo administrador (por padrão, a instância pública do LibreTranslate, <code>https://libretranslate.com</code>; o administrador pode apontar para uma instância própria). Não envie aos canais configurados conteúdo que não possa ser compartilhado com esse serviço.</li>
+</ul>
+<p>Os posts de origem são de terceiros (anúncios oficiais de jogos); o Bot apenas os lê, traduz e republica no mesmo servidor.</p>
+
+<h2>4. Compartilhamento e retenção</h2>
+<p>Não vendemos nem alugamos dados pessoais, e não compartilhamos o conteúdo processado além do necessário para operar (Discord e o serviço de tradução acima) e dos canais do próprio servidor onde o Bot está instalado. As mensagens republicadas permanecem nos canais de destino do servidor até serem apagadas por administradores. IDs já vistos ficam apenas no <code>state.json</code> da hospedagem e são descartados conforme o limite acima.</p>
+
+<h2>5. Segurança</h2>
+<p>O token do Bot fica apenas em variável de ambiente/arquivo privado da hospedagem (<code>.env</code>) e nunca é publicado. Em caso de vazamento, o administrador deve revogá-lo no Developer Portal do Discord (<strong>Bot → Reset Token</strong>) imediatamente.</p>
+
+<h2>6. Crianças</h2>
+<p>O Bot é destinado a usuários do Discord conforme os termos do Discord (13 anos ou mais). Não coletamos intencionalmente dados de crianças.</p>
+
+<h2>7. Seus controles</h2>
+<p>Administradores do servidor podem: apagar mensagens nos canais, remover o Bot do servidor, trocar a configuração de canais e rever o token. Para pedidos sobre dados tratados pelo Bot, procure o administrador do servidor <strong>Grupo dos guris</strong> ou o e-mail abaixo.</p>
+
+<h2>8. Alterações e contato</h2>
+<p>Esta política pode ser atualizada; a versão publicada nesta página é a vigente. Contato: <strong>[PREENCHA_SEU_EMAIL_AQUI]</strong> ou pelo administrador do servidor Grupo dos guris no Discord.</p>
+
+<p>Veja também os nossos <a href="terms-of-service.html">Termos de Serviço</a>.</p>
+</body>
+</html>
