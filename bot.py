@@ -163,19 +163,69 @@ def chunk_text(text, limit=1400):
     return chunks or [text[:limit]]
 
 
-async def translate_chunk(session, text):
+async def translate_chunk_libre(session, text):
     url = f"{TRANSLATE_API_URL}/translate"
     payload = {"q": text, "source": "en", "target": "pt", "format": "text"}
     headers = {"Content-Type": "application/json"}
     if TRANSLATE_API_KEY:
         headers["X-Api-Key"] = TRANSLATE_API_KEY
+        payload["api_key"] = TRANSLATE_API_KEY
     async with session.post(url, json=payload, headers=headers, timeout=25) as resp:
-        resp.raise_for_status()
+        if resp.status >= 400:
+            # libretranslate.com sem chave retorna 400 exigindo chave do portal
+            raise RuntimeError(f"HTTP {resp.status}: {(await resp.text())[:300]}")
         data = await resp.json()
     translated = data.get("translatedText")
     if not translated:
         raise RuntimeError(f"resposta inesperada do tradutor: {str(data)[:200]}")
     return translated
+
+
+def _subchunk(text, limit=450):
+    """MyMemory aceita ~500 caracteres por chamada; quebra respeitando linhas."""
+    out, cur = [], ""
+    for word in text.split(" "):
+        piece = (cur + " " + word).strip() if cur else word
+        if len(piece) > limit and cur:
+            out.append(cur)
+            cur = word
+        else:
+            cur = piece
+    if cur:
+        out.append(cur)
+    return out or [text[:limit]]
+
+
+async def translate_chunk_mymemory(session, text):
+    """Reserva gratuita sem chave (api.mymemory.translated.net)."""
+    parts = []
+    for sub in _subchunk(text):
+        url = "https://api.mymemory.translated.net/get"
+        params = {"q": sub, "langpair": "en|pt-BR"}
+        async with session.get(url, params=params, timeout=25) as resp:
+            if resp.status >= 400:
+                raise RuntimeError(f"MyMemory HTTP {resp.status}: {(await resp.text())[:300]}")
+            data = await resp.json()
+        body = data.get("responseData") or {}
+        translated = (body.get("translatedText") or "").strip()
+        if (
+            data.get("quotaFinished")
+            or str(data.get("responseStatus")) != "200"
+            or not translated
+            or "MYMEMORY WARNING" in translated.upper()
+            or "QUOTA" in translated.upper()
+        ):
+            raise RuntimeError(f"MyMemory recusou o trecho: {str(data)[:250]}")
+        parts.append(translated)
+    return " ".join(parts)
+
+
+async def translate_chunk(session, text):
+    try:
+        return await translate_chunk_libre(session, text)
+    except Exception as exc:
+        log(f"AVISO: LibreTranslate falhou ({exc}); tentando MyMemory (gratuito, sem chave)...")
+        return await translate_chunk_mymemory(session, text)
 
 
 async def translate_text(session, text):

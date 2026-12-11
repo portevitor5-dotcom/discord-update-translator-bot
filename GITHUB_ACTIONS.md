@@ -55,9 +55,23 @@ GitHub pode atrasar) — ok para update log.
 - Se o repositório ficar 60 dias sem atividade, o GitHub desativa o
   agendamento (os commits de `state.json` mantêm atividade enquanto houver
   posts novos; se ficar muito tempo sem post, rode o workflow manual 1x).
-- A tradução usa a instância pública do LibreTranslate (grátis, pode ter
-  limite/falha ocasional — nesses trechos o script posta o original e loga o
-  aviso, sem travar).
+- A tradução **não** usa mais a instância pública do LibreTranslate como
+  padrão sem chave: o `libretranslate.com` passou a exigir chave paga
+  (portal.libretranslate.com) e retorna erro sem ela. Fluxo atual:
+  1) LibreTranslate configurado (sua instância própria via
+  `TRANSLATE_API_URL`, ou com `TRANSLATE_API_KEY` do Secret — opcional);
+  2) se falhar, **MyMemory gratuito sem chave**
+  (`api.mymemory.translated.net`, `en|pt-BR`);
+  3) só se os dois falharem o trecho vai no original, com aviso no log.
+- **O cron do GitHub é best-effort**: a própria documentação avisa que runs
+  agendados podem atrasar ou ser **descartados** sem aviso (pior no início
+  da hora — por isso minutos `4,14,24...`). Um slot perdido não perde posts:
+  o run seguinte busca tudo após o último ID salvo no `state.json`. Mesmo
+  assim, o workflow também dispara em **push** (`poll_once.py`/`config.json`)
+  e manualmente em **Actions → Run workflow** como reserva.
+- Bot "Offline" no Discord nesse modo é **normal**: polling via API HTTP
+  não mantém gateway nem presença. Quem posta o inglês no canal raw é o
+  recurso nativo **Seguir canal** do Discord, não este bot.
 
 ## Alternar depois para gateway 24/7
 

@@ -208,10 +208,13 @@ risca banimento da conta — este projeto **não** faz isso.
 
 ## Tradução e gírias
 
-- Padrão: LibreTranslate (`TRANSLATE_API_URL` no `.env`; a instância pública
-  funciona sem chave na maioria dos casos, mas pode ter limite de uso).
-  Para uso pesado, suba sua própria instância gratuita (Docker
-  `libretranslate/libretranslate`) e aponte `TRANSLATE_API_URL` para ela.
+- Padrão: LibreTranslate (`TRANSLATE_API_URL` no `.env`) — mas atenção: o
+  `libretranslate.com` **não traduz mais sem chave** (exige chave paga do
+  portal). Sem chave funcionando, o bot cai automaticamente para o
+  **MyMemory gratuito** (`api.mymemory.translated.net`, `en|pt-BR`, sem
+  chave; serve para o volume baixo de anúncios). Para uso pesado, suba sua
+  própria instância gratuita (Docker `libretranslate/libretranslate`) e
+  aponte `TRANSLATE_API_URL` para ela — aí não precisa de chave nenhuma.
 - Antes de traduzir, o bot **protege** (troca por placeholders e restaura
   depois): URLs, números de versão, menções e a lista `GLOSSARY_KEEP` em
   `bot.py` — loot, stash, bunker, trader, spawn, hitreg, deploy, vault,
@@ -230,8 +233,11 @@ risca banimento da conta — este projeto **não** faz isso.
   (`only_webhooks: true` no modo follow).
 - **Bot não enxerga o canal raw/canale final**: permissões do cargo do bot
   no servidor (Ver canal / Ler histórico / Enviar mensagens).
-- **Tradução não acontece**: veja o log — em geral é limite da instância
-  pública do LibreTranslate; troque para uma instância própria.
+- **Tradução não acontece**: veja o log do poll/workflow. O `libretranslate.com`
+  sem chave retorna erro (exige chave paga); o bot então tenta o MyMemory
+  gratuito. Se os dois falharem, o trecho vai no original com aviso no log.
+  Para garantir, suba uma instância própria do LibreTranslate (Docker) e
+  aponte `TRANSLATE_API_URL` para ela.
 - **Token vazou**: Developer Portal → Bot → **Reset Token** imediatamente.
 
 ## Estrutura
