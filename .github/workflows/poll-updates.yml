@@ -4,9 +4,29 @@ name: Poll Discord updates translator
 # Sem servidor proprio: usa apenas os runners gratuitos do GitHub.
 
 on:
+  # Minutos deslocados (4,14,24...): o GitHub adverte que runs agendados no
+  # inicio da hora tem mais chance de atraso/descarte por sobrecarga.
+  # Alterar esta linha de cron tambem forca o GitHub a re-registrar o
+  # agendamento (recomendado quando um schedule para de disparar).
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "4,14,24,34,44,54 * * * *"
+  # Gatilho reserva (o cron do GitHub e best-effort e pode nao disparar):
+  # qualquer commit nos arquivos do poll roda na hora e alcanca os posts
+  # atrasados desde o ultimo ID salvo. Commits de state.json usam [skip ci]
+  # e nao disparam de novo, entao nao entra em loop.
+  push:
+    branches: [main]
+    paths:
+      - "poll_once.py"
+      - "config.json"
+      - ".github/workflows/poll-updates.yml"
   workflow_dispatch:
+
+# Uma execucao por vez: evita schedule+manual lendo o mesmo baseline e
+# postando a traducao duplicada, ou um push de state conflitante com o outro.
+concurrency:
+  group: poll-discord-updates
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -26,6 +46,9 @@ jobs:
       - name: Poll, traduzir e encaminhar
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          # Opcional: chave paga do libretranslate.com (portal.libretranslate.com).
+          # Sem ela, o poll_once.py usa automaticamente o MyMemory gratuito.
+          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
         run: python poll_once.py
 
       - name: Salvar estado (ultimo ID lido)
