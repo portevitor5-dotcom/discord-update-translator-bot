@@ -72,6 +72,14 @@ GitHub pode atrasar) — ok para update log.
 - Bot "Offline" no Discord nesse modo é **normal**: polling via API HTTP
   não mantém gateway nem presença. Quem posta o inglês no canal raw é o
   recurso nativo **Seguir canal** do Discord, não este bot.
+- **Só português no canal (`delete_original: true`)**: quando
+  `listen_channel_id == target_channel_id` e a entrada tem
+  `"delete_original": true`, o bot posta a tradução (re-enviando o
+  anexo/vídeo, até 8 MiB; acima disso vai o link) e **apaga o original em
+  inglês** do webhook em seguida. Exige a permissão **Gerenciar Mensagens**
+  no cargo do bot. Sem ela, o bot só registra o aviso no log e o inglês
+  fica (nada trava). O original fica visível por alguns minutos, até a
+  próxima rodada do poll apagar.
 
 ## Alternar depois para gateway 24/7
 

@@ -6,6 +6,7 @@
       "label": "State of Anarchy — Update",
       "mode": "follow",
       "only_webhooks": true,
+      "delete_original": true,
       "listen_channel_id": "1580690031356678144",
       "target_channel_id": "1580690031356678144",
       "enabled": true
@@ -15,6 +16,7 @@
       "label": "State of Anarchy — Teaser/Leak",
       "mode": "follow",
       "only_webhooks": true,
+      "delete_original": true,
       "listen_channel_id": "1580690098494775336",
       "target_channel_id": "1580690098494775336",
       "enabled": true

@@ -17,6 +17,7 @@ comita de volta no repositorio a cada execucao.
 import json
 import os
 import re
+import secrets
 import sys
 import time
 import urllib.error
@@ -243,6 +244,10 @@ def load_config():
                 "label": e.get("label", e.get("name", "?")),
                 "mode": (e.get("mode") or "follow").lower(),
                 "only_webhooks": bool(e.get("only_webhooks", True)),
+                # "delete_original": true (so faz sentido com listen == target):
+                # depois de postar a traducao, apaga o original EN do webhook
+                # no mesmo canal. Exige permissao Manage Messages do bot.
+                "delete_original": bool(e.get("delete_original", False)),
                 "listen_channel_id": listen_id,
                 "target_channel_id": target_id,
             }
@@ -279,6 +284,101 @@ def send_message(channel_id, content):
         f"{API}/channels/{channel_id}/messages",
         {"content": content, "allowed_mentions": {"parse": []}},
     )
+
+
+def delete_message(channel_id, message_id):
+    return http_json(
+        "DELETE", f"{API}/channels/{channel_id}/messages/{message_id}"
+    )
+
+
+def http_raw(method, url, data_bytes, content_type, timeout=60):
+    req = urllib.request.Request(url, data=data_bytes, method=method)
+    req.add_header("Authorization", f"Bot {TOKEN}")
+    req.add_header("User-Agent", "discord-update-translator-poll/1.0")
+    req.add_header("Content-Type", content_type)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = resp.read().decode("utf-8", "replace")
+            return json.loads(body) if body else {}
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:400] if exc.fp else ""
+        if exc.code == 429:
+            try:
+                retry = float(json.loads(detail).get("retry_after", 2))
+            except Exception:
+                retry = 2.0
+            log(f"rate limit 429, aguardando {retry}s...")
+            time.sleep(retry)
+            return http_raw(method, url, data_bytes, content_type, timeout)
+        raise RuntimeError(f"HTTP {exc.code} em {method} {url}: {detail}") from exc
+
+
+def build_multipart(content, files):
+    """files: lista de (filename, bytes, content_type|None)."""
+    boundary = "----poll" + secrets.token_hex(12)
+    payload = {
+        "content": content,
+        "allowed_mentions": {"parse": []},
+        "attachments": [
+            {"id": i, "filename": fn} for i, (fn, _data, _ct) in enumerate(files)
+        ],
+    }
+    chunks = [
+        (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="payload_json"\r\n'
+            "Content-Type: application/json\r\n\r\n"
+        ).encode("utf-8")
+        + json.dumps(payload).encode("utf-8")
+        + b"\r\n"
+    ]
+    for i, (fn, data, ctype) in enumerate(files):
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="files[{i}]"; filename="{fn}"\r\n'
+                f"Content-Type: {ctype or 'application/octet-stream'}\r\n\r\n"
+            ).encode("utf-8")
+            + data
+            + b"\r\n"
+        )
+    chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
+    return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
+
+
+def send_message_with_files(channel_id, content, files):
+    body, ctype = build_multipart(content, files)
+    return http_raw(
+        "POST", f"{API}/channels/{channel_id}/messages", body, ctype, timeout=60
+    )
+
+
+def download_attachment(url, limit=8 * 1024 * 1024):
+    """Baixa o anexo p/ repostar junto da traducao. None se falhar/grande demais.
+
+    Necessario no modo delete_original: se so colassemos o link do CDN e
+    depois apagassemos o original, o video/anexo poderia sumir junto.
+    """
+    try:
+        req = urllib.request.Request(
+            url, headers={"User-Agent": "discord-update-translator-poll/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = resp.read(limit + 1)
+        if len(data) > limit:
+            log(f"AVISO: anexo grande demais p/ repostar ({len(data)}+ bytes); usando link.")
+            return None
+        return data
+    except Exception as exc:
+        log(f"AVISO: falha ao baixar anexo ({exc}); usando link.")
+        return None
+
+
+def safe_filename(att):
+    name = att.get("filename") or Path(urllib.parse.urlparse(att.get("url", "")).path).name
+    name = re.sub(r'[\r\n"]', "_", name).strip() or "attachment"
+    return name
 
 
 def message_plain_text(msg):
@@ -353,14 +453,49 @@ def main():
             translated = translate_text(text) if text else ""
             header = f"**📃 {entry['label']} — novo post traduzido**"
             body = f"{header}\n{translated}".strip() if translated else header
-            links = [a.get("url") for a in attachments if a.get("url")]
-            if links:
-                body += "\n" + "\n".join(links)
+            # Anexos: baixa e reposta o arquivo junto (ate 8 MiB); o que nao
+            # der vai como link no texto, como antes.
+            files, extra_links = [], []
+            for att in attachments:
+                url = att.get("url")
+                if not url:
+                    continue
+                data = download_attachment(url)
+                if data is not None:
+                    files.append(
+                        (safe_filename(att), data, att.get("content_type"))
+                    )
+                else:
+                    extra_links.append(url)
+            if extra_links:
+                body += "\n" + "\n".join(extra_links)
 
-            for part in chunk_text(body, limit=1950):
-                send_message(entry["target_channel_id"], part)
+            for i, part in enumerate(chunk_text(body, limit=1950)):
+                if i == 0 and files:
+                    send_message_with_files(entry["target_channel_id"], part, files)
+                else:
+                    send_message(entry["target_channel_id"], part)
                 time.sleep(1)
             log(f"[{entry['name']}] encaminhado msg {msg_id} -> canal {entry['target_channel_id']}")
+
+            # Modo "delete_original" (listen == target): publica a traducao e
+            # apaga o original EN do webhook no mesmo canal, deixando so o PT.
+            # Falha aqui (ex.: sem permissao Manage Messages) NAO pode travar a
+            # fila: so registra o aviso e segue (o estado avanca igual).
+            if (
+                entry["delete_original"]
+                and entry["listen_channel_id"] == entry["target_channel_id"]
+                and msg.get("webhook_id")
+            ):
+                try:
+                    delete_message(listen_id, msg_id)
+                    log(f"[{entry['name']}] original em ingles apagado (msg {msg_id}).")
+                except Exception as exc:
+                    log(
+                        f"AVISO: nao consegui apagar o original {msg_id} ({exc}). "
+                        "Confira se o cargo do bot tem a permissao "
+                        "'Gerenciar Mensagens' (Manage Messages) no servidor/canal."
+                    )
             state[listen_id] = msg_id
             save_state(state)
     save_state(state)

@@ -233,6 +233,11 @@ risca banimento da conta — este projeto **não** faz isso.
   (`only_webhooks: true` no modo follow).
 - **Bot não enxerga o canal raw/canale final**: permissões do cargo do bot
   no servidor (Ver canal / Ler histórico / Enviar mensagens).
+- **Original em inglês continua no canal (modo `delete_original`)**: esse
+  modo apaga o post do Seguir depois de publicar a tradução, mas exige a
+  permissão **Gerenciar Mensagens** do bot. Sem ela, o log mostra o aviso
+  e o original fica. O anexo/vídeo é re-enviado junto da tradução
+  (até 8 MiB) antes de apagar, para não sumir com o link.
 - **Tradução não acontece**: veja o log do poll/workflow. O `libretranslate.com`
   sem chave retorna erro (exige chave paga); o bot então tenta o MyMemory
   gratuito. Se os dois falharem, o trecho vai no original com aviso no log.

@@ -100,6 +100,9 @@ def load_config():
             "label": e.get("label", e.get("name", "?")),
             "mode": (e.get("mode") or "follow").lower(),
             "only_webhooks": bool(e.get("only_webhooks", True)),
+            # delete_original (listen == target): apos postar a traducao,
+            # apaga o original EN do webhook. Exige Manage Messages do bot.
+            "delete_original": bool(e.get("delete_original", False)),
             "target_channel_id": int(target_id),
         }
     return data, entries
@@ -352,6 +355,23 @@ async def on_message(message: discord.Message):
                 allowed_mentions=no_pings,
             )
         log(f"encaminhado: '{entry['name']}' msg {message.id} -> #{target.name}")
+
+        # Modo delete_original (listen == target): traducao postada, apaga o
+        # original EN do webhook no mesmo canal. Falha (ex.: sem MANAGE
+        # MESSAGES) so vira aviso; o ID ja entra em SEEN no finally abaixo.
+        if (
+            entry.get("delete_original")
+            and str(message.channel.id) == str(entry["target_channel_id"])
+            and message.webhook_id
+        ):
+            try:
+                await message.delete()
+                log(f"original em ingles apagado (msg {message.id}).")
+            except Exception as exc:
+                log(
+                    f"AVISO: nao consegui apagar o original {message.id} ({exc}). "
+                    "Confira se o bot tem 'Gerenciar Mensagens' no servidor/canal."
+                )
     except Exception as exc:
         log(f"ERRO ao encaminhar msg {message.id} ({entry['name']}): {exc}")
     finally:
