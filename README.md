@@ -93,22 +93,15 @@ Canais Seguidos.
 |---|---|---|
 | **URL de endpoint de interações** | **Deixar em branco** | Este bot usa o **gateway** (`commands.Bot` + `?ping` em `bot.py`), não interações via HTTP. Se preencher, o Discord vai validar esse endereço (assinatura/PING) e a app quebra. Só preencha se um dia converter o app para o modo HTTP/interactions-only. |
 | **URL de verificação de cargos vinculados** | **Deixar em branco** | Este bot não usa *Linked Roles*. Só preencha se ele um dia oferecer cargos vinculados com verificação OAuth2. |
-| **URL dos termos de serviço** | `https://SEU-USUARIO.github.io/SEU-REPO/terms-of-service.html` | Página pronta em `docs/terms-of-service.html`; publique antes (abaixo) e confirme que ela abre antes de colar. |
-| **URL da política de privacidade** | `https://SEU-USUARIO.github.io/SEU-REPO/privacy-policy.html` | Página pronta em `docs/privacy-policy.html`; mesmo processo. |
+| **URL dos termos de serviço** | `https://portevitor5-dotcom.github.io/discord-update-translator-bot/terms-of-service.html` | Já publicada via GitHub Pages (fonte: raiz do repo). |
+| **URL da política de privacidade** | `https://portevitor5-dotcom.github.io/discord-update-translator-bot/privacy-policy.html` | Já publicada via GitHub Pages (fonte: raiz do repo). |
 
-As páginas estão prontas em `docs/` (index, termos e privacidade, já
-adaptadas ao que este bot realmente faz: lê só os canais configurados,
-traduz via LibreTranslate, não pinga menções, guarda só IDs de mensagens
-vistos). Antes de publicar, troque `[PREENCHA_SEU_EMAIL_AQUI]` pelo seu
-e-mail real nas duas páginas. Para publicar grátis com GitHub Pages:
-suba este projeto para um repositório → **Settings → Pages → Source:
-Deploy from a branch → branch `main`, pasta `/docs`** → os links acima
-passam a funcionar (`SEU-USUARIO` = seu usuário do GitHub, `SEU-REPO` =
-nome do repositório). Se preferir Vercel/Netlify/domínio próprio, monte
-a pasta `docs/` como site estático e use
-`https://SEU-DOMINIO/terms-of-service.html` e
-`https://SEU-DOMINIO/privacy-policy.html`. Não use o domínio de exemplo
-(`my-cool-app.com`): é só o placeholder do Discord e não existe.
+As páginas estão em `docs/` (index, termos e privacidade, já adaptadas
+ao que este bot realmente faz: lê só os canais configurados, traduz via
+LibreTranslate, não pinga menções, guarda só IDs de mensagens vistos) e
+publicadas na raiz do repositório via GitHub Pages (contato:
+`portevitor5@gmail.com`). Não use o domínio de exemplo do Discord
+(`my-cool-app.com`): é só placeholder e não existe.
 
 ### 4) Pegar os IDs e preencher a configuração
 
