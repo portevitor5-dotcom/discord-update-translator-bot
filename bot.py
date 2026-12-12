@@ -223,23 +223,41 @@ async def translate_chunk_mymemory(session, text):
     return " ".join(parts)
 
 
-async def translate_chunk(session, text):
+def _missing_placeholders(translated, expected_keys):
+    if not expected_keys:
+        return []
+    return [k for k in expected_keys if k not in translated]
+
+
+async def translate_chunk(session, text, expected_keys=None):
+    # Saida do tradutor que come/mutila placeholder (versao, mencao, URL,
+    # giria) esta quebrada: rejeita e tenta o proximo provedor.
     try:
-        return await translate_chunk_libre(session, text)
+        translated = await translate_chunk_libre(session, text)
+        missing = _missing_placeholders(translated, expected_keys)
+        if missing:
+            raise RuntimeError(f"LibreTranslate perdeu placeholders {missing}")
+        return translated
     except Exception as exc:
         log(f"AVISO: LibreTranslate falhou ({exc}); tentando MyMemory (gratuito, sem chave)...")
-        return await translate_chunk_mymemory(session, text)
+        translated = await translate_chunk_mymemory(session, text)
+        missing = _missing_placeholders(translated, expected_keys)
+        if missing:
+            raise RuntimeError(f"MyMemory perdeu placeholders {missing}")
+        return translated
 
 
 async def translate_text(session, text):
     protected, placeholders = protect_terms(text)
     parts = []
     for chunk in chunk_text(protected):
+        chunk = chunk.strip()
+        expected_keys = [k for k in placeholders if k in chunk]
         try:
-            parts.append(await translate_chunk(session, chunk.strip()))
+            parts.append(await translate_chunk(session, chunk, expected_keys))
         except Exception as exc:
             log(f"AVISO: traducao falhou ({exc}); usando texto original neste trecho.")
-            parts.append(chunk.strip())
+            parts.append(chunk)
     return restore_terms("\n".join(parts), placeholders)
 
 

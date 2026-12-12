@@ -207,23 +207,42 @@ def translate_chunk_mymemory(text):
     return " ".join(parts)
 
 
-def translate_chunk(text):
+def _missing_placeholders(translated, expected_keys):
+    if not expected_keys:
+        return []
+    return [k for k in expected_keys if k not in translated]
+
+
+def translate_chunk(text, expected_keys=None):
+    # Se o tradutor DO LOCAL (LibreTranslate) comer/mutilar um placeholder
+    # (versao, mencao, URL, giria protegida), aquela saida esta quebrada:
+    # rejeita e tenta o proximo provedor em vez de postar texto sem o termo.
     try:
-        return translate_chunk_libre(text)
+        translated = translate_chunk_libre(text)
+        missing = _missing_placeholders(translated, expected_keys)
+        if missing:
+            raise RuntimeError(f"LibreTranslate perdeu placeholders {missing}")
+        return translated
     except Exception as exc:
         log(f"AVISO: LibreTranslate falhou ({exc}); tentando MyMemory (gratuito, sem chave)...")
-        return translate_chunk_mymemory(text)
+        translated = translate_chunk_mymemory(text)
+        missing = _missing_placeholders(translated, expected_keys)
+        if missing:
+            raise RuntimeError(f"MyMemory perdeu placeholders {missing}")
+        return translated
 
 
 def translate_text(text):
     protected, placeholders = protect_terms(text)
     parts = []
     for chunk in chunk_text(protected):
+        chunk = chunk.strip()
+        expected_keys = [k for k in placeholders if k in chunk]
         try:
-            parts.append(translate_chunk(chunk.strip()))
+            parts.append(translate_chunk(chunk, expected_keys))
         except Exception as exc:
             log(f"AVISO: traducao falhou ({exc}); mantendo original neste trecho.")
-            parts.append(chunk.strip())
+            parts.append(chunk)
     return restore_terms("\n".join(parts), placeholders)
 
 
