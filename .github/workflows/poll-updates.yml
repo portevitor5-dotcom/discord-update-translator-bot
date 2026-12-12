@@ -43,11 +43,33 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Tradutor dentro do proprio runner: sobe um LibreTranslate local
+      # (docker) para traduzir EN->PT sem chave e sem a cota por IP do
+      # MyMemory (que estourou com HTTP 429 no IP compartilhado do GitHub).
+      # O warm-up baixa/carrega o modelo en->pt uma vez nesta rodada.
+      - name: Subir LibreTranslate local (sem cota)
+        run: |
+          docker run -d --name libretranslate -p 5000:5000 -e LT_LOAD_ONLY=en,pt libretranslate/libretranslate
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:5000/languages >/dev/null 2>&1; then
+              echo "LibreTranslate respondeu."
+              break
+            fi
+            sleep 5
+          done
+          echo "Aconselhando o modelo en->pt (download na 1a vez)..."
+          curl -fsS --max-time 900 -X POST http://localhost:5000/translate \
+            -H "Content-Type: application/json" \
+            -d '{"q":"warm up translation","source":"en","target":"pt","format":"text"}'
+          echo
+
       - name: Poll, traduzir e encaminhar
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-          # Opcional: chave paga do libretranslate.com (portal.libretranslate.com).
-          # Sem ela, o poll_once.py usa automaticamente o MyMemory gratuito.
+          # Tradutor local desta rodada (passo acima). Sem chave.
+          TRANSLATE_API_URL: http://localhost:5000
+          # Opcional: se algum dia usar o libretranslate.com pago.
+          # Se o tradutor local falhar, o poll_once.py cai para o MyMemory.
           TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
         run: python poll_once.py
 
